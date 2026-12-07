@@ -57,8 +57,8 @@
     "prepublishOnly": "pnpm build"
   },
   "peerDependencies": {
-    "@solidjs/web": "^2.0.0-rc.17",
-    "solid-js": "^2.0.0-rc.17"
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "catalog:",

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { children, createContext, createEffect, omit, Show, untrack, useContext } from "solid-js";
+import { children, createContext, createEffect, omit, Show, useContext } from "solid-js";
 import { createControllableSignal } from "../../primitives/create-controllable-signal";
 import { createField, type Field, type FieldState, type FieldTextProps } from "../../primitives/create-field";
 import { callHandler, dataAttr } from "../../primitives/dom";
@@ -116,7 +116,8 @@ function Input(props: JSX.InputHTMLAttributes<HTMLInputElement>) {
   const rest = omit(props, "class", "onChange", "ref", "children");
   let input: HTMLInputElement | undefined;
 
-  // indeterminate is a property, not an attribute.
+  // indeterminate is a property, not an attribute. The effect runs after mount, once the ref has
+  // set `input`. Don't read it in the ref instead: the prop may be a memo, and a ref can't create one.
   createEffect(
     () => ctx.indeterminate(),
     (indeterminate) => {
@@ -133,8 +134,6 @@ function Input(props: JSX.InputHTMLAttributes<HTMLInputElement>) {
         (el: HTMLInputElement) => {
           input = el;
           ctx.input = el;
-          // The effect above keeps it in step; this only sets the starting state.
-          el.indeterminate = untrack(ctx.indeterminate);
         },
         props.ref as any,
       ]}
