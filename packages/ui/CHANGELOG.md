@@ -1,5 +1,11 @@
 # yosegi-solid
 
+## 0.5.3
+
+### Patch Changes
+
+- ee0316d: require stable solid 2 (`solid-js` and `@solidjs/web` `^2.0.0`) and fix checkbox crashing when `indeterminate` is passed an expression
+
 ## 0.5.2
 
 ### Patch Changes
