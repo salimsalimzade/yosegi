@@ -16,6 +16,16 @@ const [theme, setTheme] = createSignal<Theme>(
 
 export { theme };
 
+// The browser's bars take the page's background. index.html sets one per OS scheme; once someone picks a
+// theme, both follow it.
+function syncThemeColor() {
+  const color = getComputedStyle(root).getPropertyValue("--yosegi-color-bg").trim();
+  if (!color) return;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = color;
+}
+
+if (root.dataset.yosegiTheme) syncThemeColor();
+
 function apply(next: Theme) {
   root.dataset.yosegiTheme = next;
   try {
@@ -24,6 +34,7 @@ function apply(next: Theme) {
   setTheme(next);
   // Render the new theme now, inside the view transition's snapshot.
   flush();
+  syncThemeColor();
 }
 
 /**

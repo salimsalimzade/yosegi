@@ -5,8 +5,28 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--yosegi-space-400);
+  position: relative;
   padding: 14px clamp(16px, 3vw, 32px);
   border-bottom: 1px solid var(--yosegi-color-border);
+}
+
+// Out of sight until it has keyboard focus, then over the wordmark's corner.
+.skip {
+  position: absolute;
+  top: var(--yosegi-space-200);
+  left: var(--yosegi-space-200);
+  z-index: 1;
+  padding: var(--yosegi-space-200) var(--yosegi-space-300);
+  border-radius: var(--yosegi-radius-150);
+  background: var(--yosegi-color-bg-accent);
+  color: var(--yosegi-color-fg-on-accent);
+  font-weight: var(--yosegi-font-weight-semibold);
+  text-decoration: none;
+  translate: 0 calc(-100% - var(--yosegi-space-400));
+
+  &:focus-visible {
+    translate: none;
+  }
 }
 
 .start {

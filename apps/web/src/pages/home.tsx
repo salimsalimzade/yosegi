@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, flush, onCleanup, onSettled, Show } from "solid-js";
 import {
   Button,
   Checkbox,
@@ -16,6 +16,7 @@ import {
   Tooltip,
   toast,
 } from "yosegi-solid";
+import { EndGrain } from "../components/end-grain";
 import { SiteHeader } from "../components/site-header";
 import { storybookDocs } from "../storybook";
 import { theme } from "../theme";
@@ -47,6 +48,8 @@ const members = [
   { initials: "OB", name: "Olivia Bennett", role: "Can read" },
 ];
 
+const installCommand = "pnpm add yosegi-solid";
+
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 function inDays(days: number) {
@@ -58,10 +61,12 @@ function inDays(days: number) {
 
 const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// View transitions that take a type, so the page's fade doesn't trigger the theme switch's circle.
+const supportsTransitionTypes = () => typeof ViewTransition !== "undefined" && "types" in ViewTransition.prototype;
+
 /** The front page: a short introduction, and live components that answer each other. */
 export function Home() {
   const [accent, setAccent] = createSignal<Accent>("matcha");
-  const [accentChanging, setAccentChanging] = createSignal(false);
 
   const [name, setName] = createSignal("Reading list");
   const [nameTouched, setNameTouched] = createSignal(false);
@@ -130,12 +135,29 @@ export function Home() {
     };
   });
 
+  // The page cross-fades into the new accent: one view transition, so the browser fades two snapshots
+  // instead of repainting every coloured element. Without support, or with reduced motion, it just changes.
   const pickAccent = (key: Accent) => {
     if (key === accent()) return;
-    setAccentChanging(true);
-    setAccent(key);
-    later(() => setAccentChanging(false), 350);
+    const update = () => {
+      setAccent(key);
+      flush();
+    };
+    if (!prefersReducedMotion() && supportsTransitionTypes()) {
+      document.startViewTransition({ update, types: ["accent"] });
+    } else update();
     notify("success", `Accent changed to ${accents[key].label}`);
+  };
+
+  // ------------------------------------------------------------- Install
+
+  const copyInstall = async () => {
+    try {
+      await navigator.clipboard.writeText(installCommand);
+      notify("success", "Install command copied");
+    } catch {
+      notify("error", "Couldn’t copy. Select the command and copy it yourself.");
+    }
   };
 
   // ---------------------------------------------------------------- Form
@@ -145,6 +167,8 @@ export function Home() {
     setNameTouched(true);
     if (nameMissing()) {
       notify("error", "Give the project a name first");
+      // The error shows under the field; take people to it.
+      (event.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('input[name="project-name"]')?.focus();
       return;
     }
     const created = projectName();
@@ -288,6 +312,12 @@ export function Home() {
     typingTimers.clear();
   };
 
+  // The stop button disappears once pressed, so focus moves to the search, where people can type.
+  const stopTypingAndSearch = () => {
+    stopTyping();
+    commandInput()?.focus();
+  };
+
   onSettled(() => {
     if (!typing()) return;
     let word = 0;
@@ -307,9 +337,11 @@ export function Home() {
       if (current) {
         typeInto(current.slice(0, -1));
         laterTyping(erase, 45);
-      } else {
-        word++;
+      } else if (++word < demoSearches.length) {
         laterTyping(type, 900);
+      } else {
+        // One pass through the words, then the search keeps still.
+        setTyping(false);
       }
     };
     laterTyping(type, 1200);
@@ -357,20 +389,21 @@ export function Home() {
 
   onSettled(() => {
     // Outside the render, where writing state is always allowed.
-    queueMicrotask(() => notify("success", "Welcome. Every piece here works."));
+    queueMicrotask(() => notify("success", "Everything here is live. Try the command search."));
   });
 
   return (
-    <div class={styles.root} data-accent-changing={accentChanging() ? "" : undefined}>
+    <div class={styles.root}>
       <SiteHeader />
 
-      <main class={styles.main}>
-        <section class={styles.intro}>
-          <span class={styles.badge}>A design system for SolidJS</span>
-          <h1 class={styles.title}>Small, plain pieces that fit together.</h1>
+      <main id="main" class={styles.main}>
+        <section class={styles.intro} aria-labelledby="intro-title">
+          <h1 id="intro-title" class={styles.title}>
+            Small, plain pieces that fit together.
+          </h1>
           <p class={styles.lead}>
-            Calm, accessible components for SolidJS. One accent, thin lines, soft corners, and every value a CSS custom
-            property you can change.
+            Accessible components for SolidJS, styled with CSS custom properties you can override. Every panel here is
+            the published package, wired to the others.
           </p>
           <div class={styles.actions}>
             <Button
@@ -384,13 +417,15 @@ export function Home() {
             <Button as="a" href="/examples" size="lg" variant="outline" label="See examples" />
           </div>
 
+          <div class={styles.install}>
+            <code translate="no">{installCommand}</code>
+            <Button variant="ghost" size="sm" label="Copy" aria-label="Copy install command" onClick={copyInstall} />
+          </div>
+
           <div class={styles.accents} role="group" aria-labelledby="accent-label">
-            <div class={styles["accents-head"]}>
-              <span id="accent-label" class={styles.tag}>
-                Try an accent
-              </span>
-              <code class={styles.hex}>{accentColor()}</code>
-            </div>
+            <span id="accent-label" class={styles["accents-label"]}>
+              Accent colour
+            </span>
             <div class={styles["accents-row"]}>
               <For each={Object.keys(accents) as Accent[]}>
                 {(key) => (
@@ -405,167 +440,250 @@ export function Home() {
                   />
                 )}
               </For>
-              <span class={styles.muted}>{accents[accent()].label}</span>
+              <span class={styles["accent-name"]}>{accents[accent()].label}</span>
+              <code class={styles.hex} translate="no">
+                {accentColor()}
+              </code>
             </div>
           </div>
         </section>
 
-        <section class={styles.grid} aria-label="Components">
-          <form
-            class={[styles.card, styles.tall]}
-            data-flash={flash() === "form" ? "" : undefined}
-            aria-labelledby="create-project"
-            novalidate
-            onSubmit={create}
-          >
-            <span class={styles.tag}>TextField · Select · Checkbox · Button</span>
-            <div class={styles.heading}>
-              <h2 id="create-project">Create project</h2>
-              <p class={styles.muted}>Keep notes, links and files together.</p>
-            </div>
-            <TextField
-              label="Project name"
-              value={name()}
-              onChange={setName}
-              onFocusOut={() => setNameTouched(true)}
-              description="Shown at the top of every page."
-              errorMessage={nameTouched() && nameMissing() ? "Give the project a name." : undefined}
-            />
-            <Select
-              label="Visibility"
-              options={visibilities}
-              value={visibility()}
-              onChange={(value) => {
-                setVisibility(value);
-                notify("success", `Visibility: ${visibilities.find((v) => v.value === value)?.label}`);
-              }}
-            />
-            <Checkbox
-              label="Send a weekly summary"
-              checked={weekly()}
-              onChange={(on) => {
-                setWeekly(on);
-                notify("success", on ? "Weekly summary turned on" : "Weekly summary turned off");
-              }}
-            />
-            <div class={styles.footer}>
-              <Button variant="ghost" label="Reset" onClick={reset} />
-              <Button type="submit" label="Create project" loading={creating()} loadingText="Creating…" />
-            </div>
-          </form>
+        {/* One block of glued panels. The seams of the lower board fall between those of the upper one. */}
+        <section class={styles.block} aria-label="Live components">
+          <EndGrain class={styles.grain} accent={accent()} color={(key) => accents[key as Accent][theme()]} />
 
-          <div class={[styles.card, styles.tall]} data-flash={flash() === "calendar" ? "" : undefined}>
-            <span class={styles.tag}>DatePicker</span>
-            <DatePicker
-              locale="en-GB"
-              value={due()}
-              onChange={(date) => {
-                setDue(date);
-                if (date) notify("success", `Due date set to ${day.format(date)}`);
-              }}
+          <div class={[styles.board, styles["board-a"]]}>
+            <form
+              class={styles.panel}
+              data-flash={flash() === "form" ? "" : undefined}
+              aria-labelledby="create-project"
+              novalidate
+              onSubmit={create}
             >
-              <DatePicker.Label>Due date</DatePicker.Label>
-              <DatePicker.Control>
-                <DatePicker.Input />
-              </DatePicker.Control>
-              {/* The calendar stays open here, so it sits in the card instead of floating. */}
-              <div class={styles.calendar}>
-                <DatePicker.Header>
-                  <DatePicker.PrevTrigger />
-                  <DatePicker.Heading />
-                  <DatePicker.NextTrigger />
-                </DatePicker.Header>
-                <DatePicker.Grid />
+              <PanelHead
+                id="create-project"
+                title="Create a project"
+                parts={[
+                  ["TextField", "forms-textfield"],
+                  ["Select", "forms-select"],
+                  ["Checkbox", "forms-checkbox"],
+                  ["Button", "actions-button"],
+                ]}
+              />
+              <TextField
+                label="Project name"
+                name="project-name"
+                autocomplete="off"
+                value={name()}
+                onChange={setName}
+                onFocusOut={() => setNameTouched(true)}
+                description="Shown at the top of every page."
+                errorMessage={nameTouched() && nameMissing() ? "Give the project a name." : undefined}
+              />
+              <Select
+                label="Visibility"
+                options={visibilities}
+                value={visibility()}
+                onChange={(value) => {
+                  setVisibility(value);
+                  notify("success", `Visibility: ${visibilities.find((v) => v.value === value)?.label}`);
+                }}
+              />
+              <Checkbox
+                label="Send a weekly summary"
+                checked={weekly()}
+                onChange={(on) => {
+                  setWeekly(on);
+                  notify("success", on ? "Weekly summary turned on" : "Weekly summary turned off");
+                }}
+              />
+              <div class={styles.footer}>
+                <Button variant="ghost" label="Reset" onClick={reset} />
+                <Button type="submit" label="Create project" loading={creating()} loadingText="Creating…" />
               </div>
-            </DatePicker>
-          </div>
+            </form>
 
-          <div class={[styles.card, styles.tall]}>
-            <div class={styles["card-head"]}>
-              <span class={styles.tag}>Command</span>
-              <span class={styles.muted}>Click to run</span>
-            </div>
-            <div
-              ref={commandBox}
-              class={styles.command}
-              data-typing={typing() ? "" : undefined}
-              onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
-              onPointerDown={stopTyping}
-              onFocusIn={(event) => {
-                if (event.isTrusted) stopTyping();
-              }}
+            <section
+              class={styles.panel}
+              data-wood="light"
+              data-flash={flash() === "calendar" ? "" : undefined}
+              aria-labelledby="due-date"
             >
-              <Command items={items()} empty={`No commands match “${query().trim()}”.`} />
-              <span ref={caret} class={styles.caret} aria-hidden="true">
-                <span class={styles.ghost}>{query()}</span>
-              </span>
-            </div>
+              <PanelHead id="due-date" title="Set a due date" parts={[["DatePicker", "forms-datepicker"]]} />
+              <DatePicker
+                locale="en-GB"
+                value={due()}
+                onChange={(date) => {
+                  setDue(date);
+                  if (date) notify("success", `Due date set to ${day.format(date)}`);
+                }}
+              >
+                <DatePicker.Label>Due date</DatePicker.Label>
+                <DatePicker.Control>
+                  <DatePicker.Input />
+                </DatePicker.Control>
+                {/* The calendar stays open here, so it sits in the panel instead of floating. */}
+                <div class={styles.calendar}>
+                  <DatePicker.Header>
+                    <DatePicker.PrevTrigger />
+                    <DatePicker.Heading />
+                    <DatePicker.NextTrigger />
+                  </DatePicker.Header>
+                  <DatePicker.Grid />
+                </div>
+              </DatePicker>
+            </section>
+
+            <section class={styles.panel} aria-labelledby="run-command">
+              <PanelHead
+                id="run-command"
+                title="Run a command"
+                parts={[["Command", "navigation-command"]]}
+                action={typing() ? { label: "Stop typing", onClick: stopTypingAndSearch } : undefined}
+              />
+              <div
+                ref={commandBox}
+                class={styles.command}
+                data-typing={typing() ? "" : undefined}
+                onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
+                onPointerDown={stopTyping}
+                onFocusIn={(event) => {
+                  if (event.isTrusted) stopTyping();
+                }}
+              >
+                <Command items={items()} empty={`No commands match “${query().trim()}”.`} />
+                <span ref={caret} class={styles.caret} aria-hidden="true">
+                  <span class={styles.ghost}>{query()}</span>
+                </span>
+              </div>
+            </section>
           </div>
 
-          <div class={[styles.card, styles["toast-card"]]}>
-            <div class={styles["card-head"]}>
-              <span class={styles.tag}>Toast</span>
-              <span class={styles.muted}>{shown() === 1 ? "1 so far" : `${shown()} so far`}</span>
-            </div>
-            <Toaster
-              class={styles.toaster}
-              position="top-left"
-              duration={Number.POSITIVE_INFINITY}
-              aria-label="Notifications from this page"
-            />
-          </div>
+          <div class={[styles.board, styles["board-b"]]}>
+            <section class={styles.panel} data-wood="light" aria-labelledby="notifications">
+              <PanelHead
+                id="notifications"
+                title="Notifications"
+                parts={[["Toast", "feedback-toast"]]}
+                status={`${shown()} shown`}
+              />
+              <p class={styles.empty}>Nothing yet. Run a command or change a field to send one.</p>
+              <Toaster
+                class={styles.toaster}
+                position="top-left"
+                duration={Number.POSITIVE_INFINITY}
+                aria-label="Notifications from this page"
+              />
+            </section>
 
-          <div class={styles.card} data-flash={flash() === "tabs" ? "" : undefined}>
-            <span class={styles.tag}>Tabs · Pagination</span>
-            <Tabs
-              class={styles.tabs}
-              aria-label="Notes"
-              value={tab()}
-              onChange={(value) => setTab(value as Tab)}
-              tabs={tabs}
-            />
-            <Pagination
-              class={styles.pagination}
-              count={8}
-              defaultPage={1}
-              showLabels={false}
-              aria-label="Note pages"
-            />
-          </div>
+            <section class={styles.panel} data-flash={flash() === "tabs" ? "" : undefined} aria-labelledby="notes">
+              <PanelHead
+                id="notes"
+                title="Notes"
+                parts={[
+                  ["Tabs", "navigation-tabs"],
+                  ["Pagination", "navigation-pagination"],
+                ]}
+              />
+              <Tabs
+                class={styles.tabs}
+                aria-label="Notes"
+                value={tab()}
+                onChange={(value) => setTab(value as Tab)}
+                tabs={tabs}
+              />
+              <Pagination
+                class={styles.pagination}
+                count={8}
+                defaultPage={1}
+                showLabels={false}
+                aria-label="Note pages"
+              />
+            </section>
 
-          <div class={[styles.card, styles.members]}>
-            <div class={styles["card-head"]}>
-              <span class={styles.tag}>Item · Tooltip</span>
-              <span class={styles.muted}>{project() ? `In ${project()}` : "Members"}</span>
-            </div>
-            <For each={members}>
-              {(member) => (
-                <Item
-                  size="sm"
-                  media={member.initials}
-                  mediaVariant="avatar"
-                  title={member.name}
-                  description={member.role}
-                  actions={
-                    member.role !== "Owner" && (
-                      <Tooltip
-                        trigger={{
-                          icon: <CloseIcon />,
-                          variant: "ghost",
-                          size: "sm",
-                          "aria-label": `Remove ${member.name}`,
-                          onClick: () => notify("error", `Only the owner can remove ${member.name.split(" ")[0]}`),
-                        }}
-                        content="Remove from project"
-                      />
-                    )
-                  }
-                />
-              )}
-            </For>
+            <section class={[styles.panel, styles.members]} data-wood="light" aria-labelledby="members">
+              <PanelHead
+                id="members"
+                title="Members"
+                parts={[
+                  ["Item", "layout-item"],
+                  ["Tooltip", "overlays-tooltip"],
+                ]}
+                status={project() ? `In ${project()}` : undefined}
+              />
+              <div class={styles["member-list"]}>
+                <For each={members}>
+                  {(member) => (
+                    <Item
+                      size="sm"
+                      media={member.initials}
+                      mediaVariant="avatar"
+                      title={member.name}
+                      description={member.role}
+                      actions={
+                        member.role !== "Owner" && (
+                          <Tooltip
+                            trigger={{
+                              icon: <CloseIcon />,
+                              variant: "ghost",
+                              size: "sm",
+                              "aria-label": `Remove ${member.name}`,
+                              onClick: () => notify("error", `Only the owner can remove ${member.name.split(" ")[0]}`),
+                            }}
+                            content="Remove from project"
+                          />
+                        )
+                      }
+                    />
+                  )}
+                </For>
+              </div>
+            </section>
           </div>
         </section>
       </main>
+    </div>
+  );
+}
+
+/** A panel's heading, the components it's built with (each a link to its docs), and its status or an action. */
+function PanelHead(props: {
+  id: string;
+  title: string;
+  parts: [name: string, docs: string][];
+  status?: string;
+  action?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div class={styles.head}>
+      <div class={styles["head-text"]}>
+        <h2 id={props.id} class={styles["panel-title"]}>
+          {props.title}
+        </h2>
+        <p class={styles.parts}>
+          Built with{" "}
+          <For each={props.parts}>
+            {(part, i) => (
+              <>
+                {i() === 0 ? "" : i() === props.parts.length - 1 ? " and " : ", "}
+                <a href={storybookDocs(part[1])} target="_blank" rel="noopener noreferrer">
+                  {part[0]}
+                </a>
+              </>
+            )}
+          </For>
+        </p>
+      </div>
+      <Show when={props.action}>
+        {(action) => <Button variant="ghost" size="sm" label={action().label} onClick={action().onClick} />}
+      </Show>
+      <Show when={props.status}>
+        {(status) => (
+          <span class={styles.status} title={status()}>
+            {status()}
+          </span>
+        )}
+      </Show>
     </div>
   );
 }

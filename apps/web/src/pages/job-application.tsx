@@ -457,7 +457,7 @@ export function JobApplication() {
       <SiteHeader />
       <ExampleBar title="Job application" file="job-application.tsx" />
 
-      <main class={styles.main}>
+      <main id="main" class={styles.main}>
         <aside class={styles.posting}>
           <div class={styles.shop}>
             <span class={styles.logo} aria-hidden="true">

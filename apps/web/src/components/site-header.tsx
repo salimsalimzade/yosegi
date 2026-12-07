@@ -3,14 +3,28 @@ import { storybookUrl } from "../storybook";
 import { theme, toggleTheme } from "../theme";
 import styles from "./site-header.module.scss";
 
+// The router would take the #main link as a navigation, so the skip link moves focus itself. The next
+// Tab then continues from the page's content.
+function skipToMain(event: MouseEvent) {
+  const main = document.getElementById("main");
+  if (!main) return;
+  event.preventDefault();
+  main.tabIndex = -1;
+  main.focus();
+}
+
 /** The wordmark, the main links and the theme switch, at the top of every page. */
 export function SiteHeader() {
   const label = () => (theme() === "dark" ? "Switch to light theme" : "Switch to dark theme");
 
   return (
     <header class={styles.root}>
+      {/* The first stop for the keyboard: straight past the header to the page. Every page's main has this id. */}
+      <a class={styles.skip} href="#main" onClick={skipToMain}>
+        Skip to content
+      </a>
       <div class={styles.start}>
-        <a class={styles.wordmark} href="/">
+        <a class={styles.wordmark} href="/" translate="no">
           Yosegi
         </a>
         <nav class={styles.nav} aria-label="Main">

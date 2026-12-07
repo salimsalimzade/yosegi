@@ -1,56 +1,42 @@
-// The landing fits one screen on a desktop: the introduction on the left, live components on the right.
+// The front page: the introduction on the left, and the live components as one glued block of
+// panels on the right. On a large enough screen it all fits one screen; otherwise it scrolls.
 .root {
+  // The glue between panels: a little stronger than the border token, so seams hold in light mode.
+  --glue: color-mix(in oklab, var(--yosegi-color-border) 70%, var(--yosegi-color-border-strong));
+
   display: flex;
   flex-direction: column;
-  height: 100dvh;
-  min-height: 640px;
-  overflow: hidden;
-}
-
-// While the accent changes, colours fade into it.
-.root[data-accent-changing] :is(.intro, .grid) * {
-  transition:
-    background-color 300ms ease-out,
-    color 300ms ease-out,
-    border-color 300ms ease-out,
-    outline-color 300ms ease-out;
+  min-height: 100dvh;
 }
 
 .main {
   display: flex;
-  flex: 1;
-  gap: 48px;
-  min-height: 0;
-  padding: var(--yosegi-space-600) var(--yosegi-space-800) var(--yosegi-space-800);
+  flex-direction: column;
+  gap: 40px;
+  padding: var(--yosegi-space-800) var(--yosegi-space-800) var(--yosegi-space-800);
 }
+
+// ---------------------------------------------------------------- Introduction
 
 .intro {
   display: flex;
-  flex: 0 0 360px;
   flex-direction: column;
-  justify-content: center;
-  gap: 20px;
-}
-
-.badge {
-  align-self: flex-start;
-  padding: var(--yosegi-space-100) 10px;
-  border: 1px solid var(--yosegi-color-border-strong);
-  border-radius: var(--yosegi-radius-full);
-  color: var(--yosegi-color-fg-muted);
-  font: var(--yosegi-text-label);
+  align-items: flex-start;
+  gap: var(--yosegi-space-600);
+  max-width: 560px;
 }
 
 .title {
-  font: var(--yosegi-text-display);
+  font: var(--yosegi-font-weight-semibold) clamp(40px, 3.4vw, 52px) / 1.04 var(--yosegi-font-family-mono);
   letter-spacing: var(--yosegi-text-display-tracking);
   text-wrap: balance;
 }
 
 .lead {
+  max-width: 40ch;
   color: var(--yosegi-color-fg-muted);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 17px;
+  line-height: 26px;
   text-wrap: pretty;
 }
 
@@ -60,28 +46,29 @@
   gap: var(--yosegi-space-200);
 }
 
+.install {
+  display: flex;
+  align-items: center;
+  gap: var(--yosegi-space-200);
+  margin-top: calc(-1 * var(--yosegi-space-200));
+
+  code {
+    padding: 0;
+    background: none;
+    color: var(--yosegi-color-fg);
+    font: var(--yosegi-text-code);
+  }
+}
+
 .accents {
   display: flex;
   flex-direction: column;
   gap: var(--yosegi-space-200);
-  padding: var(--yosegi-space-300);
-  border: 1px solid var(--yosegi-color-border);
-  border-radius: var(--yosegi-radius-300);
-  background: var(--yosegi-color-bg-surface);
 }
 
-.accents-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.hex {
-  padding: 0;
-  background: none;
+.accents-label {
   color: var(--yosegi-color-fg-muted);
-  font: var(--yosegi-text-code);
-  font-size: 12px;
+  font: var(--yosegi-text-small);
 }
 
 .accents-row {
@@ -90,83 +77,155 @@
   gap: var(--yosegi-space-300);
 }
 
+// Square, like the pieces in the strip they stain.
 .swatch {
   width: 28px;
   height: 28px;
   border: 1px solid var(--yosegi-color-border);
-  border-radius: var(--yosegi-radius-full);
+  border-radius: var(--yosegi-radius-150);
   transition: transform var(--yosegi-duration-fast) ease-out;
 
   &:hover {
-    transform: scale(1.1);
+    transform: scale(1.08);
   }
 
+  // The picked one gets a ring drawn as a shadow, so the focus ring (an outline) can sit outside it.
   &[aria-pressed="true"] {
-    outline: 2px solid var(--yosegi-color-fg);
-    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--yosegi-color-bg), 0 0 0 4px var(--yosegi-color-fg);
+  }
+
+  &:focus-visible {
+    outline-offset: 6px;
   }
 }
 
-// ------------------------------------------------------------------ The grid
+.accent-name {
+  margin-left: var(--yosegi-space-100);
+}
 
-.grid {
+.hex {
+  padding: 0;
+  background: none;
+  color: var(--yosegi-color-fg-muted);
+  font: var(--yosegi-text-code);
+}
+
+// ---------------------------------------------------------------- The block
+
+// One rounded edge around the whole block. Inside it, panels meet at 1px seams of glue.
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--glue);
+  border-radius: var(--yosegi-radius-400);
+  background: var(--glue);
+}
+
+.grain {
+  flex: none;
+}
+
+.board {
   display: grid;
-  flex: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: var(--yosegi-space-300);
+  gap: 1px;
+  min-height: 0;
+}
+
+// Upper board: form, calendar, command. Lower board: notifications, notes, members. Their
+// vertical seams are offset, like boards glued one on top of another.
+.board-a {
+  grid-template-columns: 280fr 320fr 316fr;
+}
+
+.board-b {
+  grid-template-columns: 340fr 320fr 256fr;
+}
+
+// Two woods: the page's own background and the lighter surface, alternating.
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--yosegi-space-400);
   min-width: 0;
   min-height: 0;
-}
-
-// A card flashes the focus ring when a command points at it.
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--yosegi-space-300);
-  min-height: 0;
-  padding: var(--yosegi-space-400);
+  padding: 20px;
   overflow: hidden;
-  border: 1px solid var(--yosegi-color-border);
-  border-radius: var(--yosegi-radius-400);
-  background: var(--yosegi-color-bg-surface);
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  transition: outline-color 300ms ease-out;
+  background: var(--yosegi-color-bg);
 
-  &[data-flash] {
-    outline-color: var(--yosegi-color-border-focus);
+  &[data-wood="light"] {
+    background: var(--yosegi-color-bg-surface);
+  }
+
+  // A panel lights up its edge when a command points at it. The ring fades in by opacity alone.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 2px var(--yosegi-color-border-focus);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease-out;
+  }
+
+  &[data-flash]::after {
+    opacity: 1;
   }
 }
 
-.tall {
-  grid-row: span 2;
-}
-
-.card-head {
+.head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: var(--yosegi-space-200);
+  gap: var(--yosegi-space-300);
 }
 
-.tag {
-  color: var(--yosegi-color-fg-muted);
-  font: var(--yosegi-text-label);
-}
-
-.muted {
-  color: var(--yosegi-color-fg-muted);
-}
-
-.card-head .muted {
-  font: var(--yosegi-text-small);
-}
-
-.heading {
+.head-text {
   display: flex;
   flex-direction: column;
-  gap: var(--yosegi-space-100);
+  gap: 2px;
+  min-width: 0;
+}
+
+.panel-title {
+  font-size: 15px;
+  font-weight: var(--yosegi-font-weight-semibold);
+  line-height: 20px;
+}
+
+.parts {
+  color: var(--yosegi-color-fg-muted);
+  font: var(--yosegi-text-small);
+
+  a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+
+    &:hover {
+      color: var(--yosegi-color-fg);
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+// A long status (a long project name) is cut short rather than pushing the heading aside.
+.status {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--yosegi-color-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--yosegi-text-small);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .footer {
@@ -176,19 +235,11 @@
   margin-top: auto;
 }
 
-// The calendar, open in the card instead of floating under the field.
 .calendar {
-  align-self: flex-start;
-  max-width: 100%;
-  margin-top: var(--yosegi-space-200);
-  padding: var(--yosegi-space-300);
-  overflow-x: auto;
-  border: 1px solid var(--yosegi-color-border-strong);
-  border-radius: var(--yosegi-radius-400);
-  background: var(--yosegi-color-bg-surface);
+  margin-top: var(--yosegi-space-100);
 }
 
-// ------------------------------------------------------------------- Command
+// ---------------------------------------------------------------- Command
 
 .command {
   position: relative;
@@ -244,13 +295,19 @@
   }
 }
 
-// --------------------------------------------------------------------- Toast
+// ---------------------------------------------------------------- Toast
 
-.toast-card {
-  gap: var(--yosegi-space-200);
+// Shown while the dock is empty, at the start or once every toast is dismissed.
+.empty {
+  color: var(--yosegi-color-fg-muted);
+  font: var(--yosegi-text-small);
+
+  .panel:has(:global(.yosegi-toast)) & {
+    display: none;
+  }
 }
 
-// The page's Toaster lives in this card instead of a corner of the screen, newest on top.
+// The page's Toaster lives in its panel instead of a corner of the screen, newest on top.
 .toaster {
   position: static;
   width: 100%;
@@ -266,7 +323,7 @@
   }
 }
 
-// ---------------------------------------------------------------------- Tabs
+// ---------------------------------------------------------------- Tabs
 
 .tabs {
   flex: 1;
@@ -303,51 +360,100 @@
   }
 }
 
-// Slightly smaller pages, so all of them and both arrows fit on one line in the card.
+// Slightly smaller pages, so all of them and both arrows fit on one line in the panel.
 .pagination {
   --yosegi-pagination-size: 28px;
 }
 
-// ------------------------------------------------------------------- Members
+// ---------------------------------------------------------------- Members
 
-.members {
-  gap: 6px;
+.member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-// --------------------------------------------------------------- Small screens
+.muted {
+  color: var(--yosegi-color-fg-muted);
+}
 
-@media (max-width: 1100px) {
+// ---------------------------------------------------------------- Layouts
+
+// A large screen: the introduction beside the block, all on one screen. Below this size the panels
+// would run out of room, so the page scrolls instead.
+@media (min-width: 1400px) and (min-height: 880px) {
   .root {
-    height: auto;
-    overflow: visible;
+    height: 100dvh;
+    overflow: hidden;
   }
 
   .main {
-    flex-direction: column;
-    padding: var(--yosegi-space-600) var(--yosegi-space-400) var(--yosegi-space-800);
+    flex: 1;
+    flex-direction: row;
+    gap: 48px;
+    min-height: 0;
+    padding-top: var(--yosegi-space-600);
   }
 
   .intro {
-    flex: none;
+    flex: 0 0 400px;
+    justify-content: center;
   }
 
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: none;
+  .block {
+    flex: 1;
   }
 
-  .card {
-    min-height: 220px;
+  .board-a {
+    flex: 1.45 1 0;
+  }
+
+  .board-b {
+    flex: 1 1 0;
+  }
+
+  // If a panel's content still outgrows it (longer copy, bigger text), it scrolls rather than clips.
+  .panel {
+    overflow-y: auto;
   }
 }
 
-@media (max-width: 640px) {
-  .grid {
+// Narrower: the block's boards get two columns each, seams still offset.
+@media (max-width: 1000px) {
+  .board-a {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .board-a > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .board-b {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  .members {
+    grid-column: 1 / -1;
+  }
+}
+
+// A phone: every panel stacks, the woods still alternating.
+@media (max-width: 720px) {
+  .main {
+    padding: var(--yosegi-space-600) var(--yosegi-space-400) var(--yosegi-space-800);
+  }
+
+  .board-a,
+  .board-b {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tall {
-    grid-row: auto;
+  .panel {
+    padding: var(--yosegi-space-400);
+  }
+
+  .toaster {
+    min-height: 72px;
   }
 }
 
@@ -356,5 +462,9 @@
   .bump-odd,
   .bump-even {
     animation: none;
+  }
+
+  .panel::after {
+    transition: none;
   }
 }

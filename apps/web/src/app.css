@@ -15,3 +15,19 @@
     color 200ms ease-out,
     border-color 200ms ease-out !important;
 }
+
+/* A new accent cross-fades: the new page, painted above the old one, fades in. Only opacity animates. */
+html:active-view-transition-type(accent)::view-transition-new(root) {
+  animation: accent-fade-in 300ms ease-out both;
+}
+
+@keyframes accent-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The skip link focuses <main> so the next Tab starts there. It isn't a control, so it draws no ring. */
+main:focus {
+  outline: none;
+}

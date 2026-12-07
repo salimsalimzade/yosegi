@@ -27,7 +27,7 @@ export function Examples() {
   return (
     <>
       <SiteHeader />
-      <main class={styles.main}>
+      <main id="main" class={styles.main}>
         <div class={styles.intro}>
           <h1>Examples</h1>
           <p class={styles.lead}>Real pages built with Yosegi. Open one to click around, or read its source.</p>

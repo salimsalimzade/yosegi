@@ -1,0 +1,95 @@
+// The strip is shaved off the block once, when the page loads: it appears left to right.
+.root {
+  position: relative;
+  height: 56px;
+  overflow: hidden;
+}
+
+// A reveal that moves only transforms: a cut slides in while what's inside it slides back.
+.cut {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.uncut {
+  position: absolute;
+  inset: 0;
+  // Shows through the hairlines where two pieces meet, so they read as glue, not gaps.
+  background: var(--yosegi-color-border-strong);
+}
+
+.shave {
+  animation: shave 900ms 250ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+.unshave {
+  animation: unshave 900ms 250ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+// Six woods, two for each hexagon: a light cut and a dark one, turning around its centre.
+// The first hexagon is pale, the second a reddish wood mixed from two of the theme's colours (so it
+// reads as wood, not as an error), and the third is the accent.
+.wood-1 {
+  fill: var(--yosegi-color-bg-surface);
+}
+
+.wood-2 {
+  fill: var(--yosegi-color-bg-muted);
+}
+
+.wood-3 {
+  fill: color-mix(in oklab, var(--yosegi-color-fg-danger) 40%, var(--yosegi-color-border-strong));
+}
+
+.wood-4 {
+  fill: var(--yosegi-color-fg-muted);
+}
+
+.wood-5 {
+  fill: var(--grain-accent, var(--yosegi-color-bg-accent));
+}
+
+.wood-6 {
+  fill: color-mix(in oklab, var(--grain-accent, var(--yosegi-color-bg-accent)) 70%, var(--yosegi-color-fg));
+}
+
+@keyframes shave {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes unshave {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+// A phone shows a thinner shaving of the same sheet.
+@media (max-width: 720px) {
+  .root {
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shave,
+  .unshave {
+    animation: none;
+  }
+}
+
+// High contrast replaces every fill with one colour, which turns the pattern into a solid bar.
+@media (forced-colors: active) {
+  .root {
+    display: none;
+  }
+}

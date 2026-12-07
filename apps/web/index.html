@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Small, plain SolidJS components that fit together." />
     <title>Yosegi</title>
+    <!-- The browser's own bars match the page: --yosegi-color-bg in each theme. theme.ts follows a chosen theme. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6f0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111510" />
+    <!-- The headline's face, fetched alongside the CSS instead of after it. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="../../packages/ui/src/fonts/red-hat-mono-latin-wght-normal.woff2"
+      crossorigin
+    />
     <script>
       // Apply a theme chosen on an earlier visit before the first paint; without one, the OS decides.
       try {

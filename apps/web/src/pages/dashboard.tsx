@@ -281,7 +281,7 @@ export function Dashboard() {
           <Item class={styles.me} size="sm" media="EC" mediaVariant="avatar" title="Emma Clarke" description="Owner" />
         </aside>
 
-        <main class={styles.main}>
+        <main id="main" class={styles.main}>
           {/* The padding lives inside the scrolling area, so the last card always clears the bottom. */}
           <div class={styles.content}>
             <header class={styles.top}>
