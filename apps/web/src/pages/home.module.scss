@@ -1,5 +1,5 @@
 // The front page: the introduction on the left, and the live components as one glued block of
-// panels on the right. On a large enough screen it all fits one screen; otherwise it scrolls.
+// panels on the right. Wide screens put them side by side; tall ones fit it all on one screen too.
 .root {
   // The glue between panels: a little stronger than the border token, so seams hold in light mode.
   --glue: color-mix(in oklab, var(--yosegi-color-border) 70%, var(--yosegi-color-border-strong));
@@ -122,6 +122,8 @@
   border: 1px solid var(--glue);
   border-radius: var(--yosegi-radius-400);
   background: var(--glue);
+  // The boards' columns follow the block's own width, wherever the block sits.
+  container: block / inline-size;
 }
 
 .grain {
@@ -379,9 +381,29 @@
 
 // ---------------------------------------------------------------- Layouts
 
-// A large screen: the introduction beside the block, all on one screen. Below this size the panels
-// would run out of room, so the page scrolls instead.
-@media (min-width: 1400px) and (min-height: 880px) {
+// Wide: the introduction beside the block. If the screen is too short for the block, the page
+// scrolls and the introduction stays in view beside it.
+@media (min-width: 1200px) {
+  .main {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 48px;
+  }
+
+  .intro {
+    position: sticky;
+    top: var(--yosegi-space-600);
+    flex: 0 0 400px;
+  }
+
+  .block {
+    flex: 1;
+  }
+}
+
+// Wide enough for three columns and tall enough for both boards: everything on one screen, a
+// little tighter, so it holds on a 14-inch laptop's browser window.
+@media (min-width: 1400px) and (min-height: 810px) {
   .root {
     height: 100dvh;
     overflow: hidden;
@@ -389,19 +411,15 @@
 
   .main {
     flex: 1;
-    flex-direction: row;
-    gap: 48px;
+    align-items: stretch;
     min-height: 0;
-    padding-top: var(--yosegi-space-600);
+    padding-top: var(--yosegi-space-400);
+    padding-bottom: var(--yosegi-space-600);
   }
 
   .intro {
-    flex: 0 0 400px;
+    position: static;
     justify-content: center;
-  }
-
-  .block {
-    flex: 1;
   }
 
   .board-a {
@@ -414,12 +432,14 @@
 
   // If a panel's content still outgrows it (longer copy, bigger text), it scrolls rather than clips.
   .panel {
+    gap: var(--yosegi-space-300);
+    padding: 14px 20px;
     overflow-y: auto;
   }
 }
 
-// Narrower: the block's boards get two columns each, seams still offset.
-@media (max-width: 1000px) {
+// A narrower block: two columns per board, seams still offset.
+@container block (max-width: 879px) {
   .board-a {
     grid-template-columns: 1fr 1fr;
   }
@@ -428,8 +448,9 @@
     grid-column: 1 / -1;
   }
 
+  // Notes gets the wider side, so its pagination stays on one line.
   .board-b {
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: 2fr 3fr;
   }
 
   .members {
@@ -437,12 +458,8 @@
   }
 }
 
-// A phone: every panel stacks, the woods still alternating.
-@media (max-width: 720px) {
-  .main {
-    padding: var(--yosegi-space-600) var(--yosegi-space-400) var(--yosegi-space-800);
-  }
-
+// A phone-wide block: every panel stacks, the woods still alternating.
+@container block (max-width: 560px) {
   .board-a,
   .board-b {
     grid-template-columns: minmax(0, 1fr);
@@ -454,6 +471,12 @@
 
   .toaster {
     min-height: 72px;
+  }
+}
+
+@media (max-width: 720px) {
+  .main {
+    padding: var(--yosegi-space-600) var(--yosegi-space-400) var(--yosegi-space-800);
   }
 }
 
